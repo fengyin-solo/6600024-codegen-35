@@ -6,6 +6,24 @@
         <el-icon :size="24" class="text-cyan-400"><Monitor /></el-icon>
         <h1 class="app-title">OPC-UA 工业节点浏览与数据采集</h1>
       </div>
+      <div class="header-tabs">
+        <div
+          class="tab-item"
+          :class="{ 'tab-active': activeTab === 'dashboard' }"
+          @click="activeTab = 'dashboard'"
+        >
+          <el-icon :size="16"><Monitor /></el-icon>
+          <span>数据监控</span>
+        </div>
+        <div
+          class="tab-item"
+          :class="{ 'tab-active': activeTab === 'knowledge' }"
+          @click="activeTab = 'knowledge'"
+        >
+          <el-icon :size="16"><Reading /></el-icon>
+          <span>报警知识库</span>
+        </div>
+      </div>
       <div class="header-right">
         <el-badge :value="store.activeAlarmsCount" :max="99" class="alarm-badge">
           <el-icon :size="20" class="text-yellow-400"><Bell /></el-icon>
@@ -30,94 +48,149 @@
 
     <!-- 主内容区域 -->
     <div class="app-main">
-      <!-- 左侧面板: 节点树 -->
-      <aside class="left-panel">
-        <NodeTree />
-      </aside>
+      <!-- 数据监控视图 -->
+      <template v-if="activeTab === 'dashboard'">
+        <!-- 左侧面板: 节点树 -->
+        <aside class="left-panel">
+          <NodeTree />
+        </aside>
 
-      <!-- 中央区域: 仪表盘 -->
-      <main class="center-panel">
-        <DataDashboard />
-      </main>
+        <!-- 中央区域: 仪表盘 -->
+        <main class="center-panel">
+          <DataDashboard />
+        </main>
 
-      <!-- 右侧面板: 报警列表 -->
-      <aside class="right-panel">
-        <div class="alarm-panel">
-          <div class="alarm-header">
-            <h3 class="text-lg font-bold text-yellow-400">报警事件</h3>
-            <el-button type="danger" size="small" text @click="store.clearAlarms()" v-if="store.alarms.length > 0">
-              清空
-            </el-button>
-          </div>
-
-          <div class="alarm-stats">
-            <el-tag type="danger" size="small">严重: {{ criticalCount }}</el-tag>
-            <el-tag type="warning" size="small">活跃: {{ store.activeAlarmsCount }}</el-tag>
-            <el-tag type="info" size="small">总计: {{ store.alarms.length }}</el-tag>
-          </div>
-
-          <div class="alarm-list">
-            <div
-              v-for="alarm in store.alarms"
-              :key="alarm.id"
-              class="alarm-item"
-              :class="{
-                'alarm-critical': alarm.severity === 'Critical',
-                'alarm-high': alarm.severity === 'High',
-                'alarm-medium': alarm.severity === 'Medium',
-                'alarm-acknowledged': alarm.acknowledged
-              }"
-            >
-              <div class="alarm-item-header">
-                <el-tag
-                  :type="getSeverityType(alarm.severity)"
-                  size="small"
-                  effect="dark"
-                >
-                  {{ getSeverityLabel(alarm.severity) }}
-                </el-tag>
-                <span class="alarm-time">{{ formatTime(alarm.timestamp) }}</span>
-              </div>
-              <div class="alarm-item-body">
-                <span class="alarm-node">{{ alarm.nodeName }}</span>
-                <p class="alarm-message">{{ alarm.message }}</p>
-              </div>
-              <el-button
-                v-if="!alarm.acknowledged"
-                type="primary"
-                size="small"
-                text
-                @click="store.acknowledgeAlarm(alarm.id)"
-              >
-                确认
+        <!-- 右侧面板: 报警列表 -->
+        <aside class="right-panel">
+          <div class="alarm-panel">
+            <div class="alarm-header">
+              <h3 class="text-lg font-bold text-yellow-400">报警事件</h3>
+              <el-button type="danger" size="small" text @click="store.clearAlarms()" v-if="store.alarms.length > 0">
+                清空
               </el-button>
             </div>
 
-            <div v-if="store.alarms.length === 0" class="no-alarms">
-              <el-empty description="暂无报警" :image-size="60" />
+            <div class="alarm-stats">
+              <el-tag type="danger" size="small">严重: {{ criticalCount }}</el-tag>
+              <el-tag type="warning" size="small">活跃: {{ store.activeAlarmsCount }}</el-tag>
+              <el-tag type="info" size="small">总计: {{ store.alarms.length }}</el-tag>
+            </div>
+
+            <div class="alarm-list">
+              <div
+                v-for="alarm in store.alarms"
+                :key="alarm.id"
+                class="alarm-item"
+                :class="{
+                  'alarm-critical': alarm.severity === 'Critical',
+                  'alarm-high': alarm.severity === 'High',
+                  'alarm-medium': alarm.severity === 'Medium',
+                  'alarm-acknowledged': alarm.acknowledged
+                }"
+              >
+                <div class="alarm-item-header">
+                  <el-tag
+                    :type="getSeverityType(alarm.severity)"
+                    size="small"
+                    effect="dark"
+                  >
+                    {{ getSeverityLabel(alarm.severity) }}
+                  </el-tag>
+                  <span class="alarm-time">{{ formatTime(alarm.timestamp) }}</span>
+                </div>
+                <div class="alarm-item-body">
+                  <span class="alarm-node">{{ alarm.nodeName }}</span>
+                  <p class="alarm-message">{{ alarm.message }}</p>
+                </div>
+                <div class="alarm-item-actions">
+                  <el-button
+                    type="success"
+                    size="small"
+                    text
+                    @click.stop="openKnowledgeFromAlarm(alarm)"
+                    title="查看知识库"
+                  >
+                    <el-icon><QuestionFilled /></el-icon>
+                    知识库
+                  </el-button>
+                  <el-button
+                    v-if="!alarm.acknowledged"
+                    type="primary"
+                    size="small"
+                    text
+                    @click.stop="store.acknowledgeAlarm(alarm.id)"
+                  >
+                    确认
+                  </el-button>
+                </div>
+              </div>
+
+              <div v-if="store.alarms.length === 0" class="no-alarms">
+                <el-empty description="暂无报警" :image-size="60" />
+              </div>
             </div>
           </div>
-        </div>
-      </aside>
+        </aside>
+      </template>
+
+      <!-- 报警知识库视图 -->
+      <main v-else class="knowledge-panel">
+        <AlarmKnowledge />
+      </main>
     </div>
+
+    <!-- 知识库详情弹窗 -->
+    <AlarmKnowledgeDetail
+      v-model="knowledgeDetailVisible"
+      :knowledge="currentAlarmKnowledge"
+      @close="currentAlarmKnowledge = null"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue'
-import { Monitor, Bell, CircleCheck, CircleClose } from '@element-plus/icons-vue'
+import { Monitor, Bell, CircleCheck, CircleClose, Reading, QuestionFilled } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import { useOpcuaStore } from './store/opcua'
 import NodeTree from './components/NodeTree.vue'
 import DataDashboard from './components/DataDashboard.vue'
+import AlarmKnowledge from './components/AlarmKnowledge.vue'
+import AlarmKnowledgeDetail from './components/AlarmKnowledgeDetail.vue'
 import type { AlarmEvent } from './types'
 
 const store = useOpcuaStore()
 const updateTimer = ref<number | null>(null)
+const activeTab = ref<'dashboard' | 'knowledge'>('dashboard')
+const knowledgeDetailVisible = ref(false)
+const currentAlarmKnowledge = ref<import('./types').AlarmKnowledge | null>(null)
 
 const criticalCount = computed(() =>
   store.alarms.filter(a => a.severity === 'Critical' && !a.acknowledged).length
 )
+
+function openKnowledgeFromAlarm(alarm: AlarmEvent) {
+  const nodeId = extractNodeIdFromAlarm(alarm)
+  if (nodeId) {
+    const knowledge = store.getKnowledgeByNodeId(nodeId)
+    if (knowledge) {
+      currentAlarmKnowledge.value = knowledge
+      knowledgeDetailVisible.value = true
+      return
+    }
+  }
+  ElMessage.info('该报警暂无对应的知识库条目')
+}
+
+function extractNodeIdFromAlarm(alarm: AlarmEvent): string | null {
+  if (alarm.nodeName.includes('Temperature')) return 'temp_sensor'
+  if (alarm.nodeName.includes('Pressure')) return 'pressure_transmitter'
+  if (alarm.nodeName.includes('Motor') || alarm.nodeName.includes('电机')) return 'motor_speed'
+  if (alarm.nodeName.includes('Pump') || alarm.nodeName.includes('泵')) return 'pump_status'
+  if (alarm.nodeName.includes('Flow') || alarm.nodeName.includes('流量')) return 'flow_meter'
+  if (alarm.nodeName.includes('Valve') || alarm.nodeName.includes('阀门')) return 'valve_position'
+  return null
+}
 
 function toggleConnection() {
   if (store.isConnected) {
@@ -210,6 +283,36 @@ onUnmounted(() => {
   -webkit-text-fill-color: transparent;
 }
 
+.header-tabs {
+  display: flex;
+  gap: 4px;
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.tab-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 16px;
+  border-radius: 6px;
+  color: #64748b;
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.tab-item:hover {
+  background: rgba(71, 85, 105, 0.3);
+  color: #94a3b8;
+}
+
+.tab-active {
+  background: rgba(34, 211, 238, 0.15);
+  color: #22d3ee;
+}
+
 .header-right {
   display: flex;
   align-items: center;
@@ -243,11 +346,17 @@ onUnmounted(() => {
 }
 
 .right-panel {
-  width: 340px;
+  width: 360px;
   background: rgba(30, 41, 59, 0.6);
   border-left: 1px solid rgba(71, 85, 105, 0.5);
   overflow-y: auto;
   flex-shrink: 0;
+}
+
+.knowledge-panel {
+  flex: 1;
+  overflow-y: auto;
+  background: #0f172a;
 }
 
 .alarm-panel {
@@ -328,6 +437,12 @@ onUnmounted(() => {
   font-size: 13px;
   color: #cbd5e1;
   margin-top: 4px;
+}
+
+.alarm-item-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
 }
 
 .no-alarms {

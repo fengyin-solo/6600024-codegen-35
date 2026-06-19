@@ -60,3 +60,18 @@ export interface NodeDetail {
   history?: HistoryDataPoint[]
   subscriptions?: SubscriptionConfig[]
 }
+
+// 报警知识库
+export interface AlarmKnowledge {
+  id: string
+  alarmType: string
+  alarmName: string
+  severity: 'Critical' | 'High' | 'Medium' | 'Low' | 'Info'
+  description: string
+  causes: string[]
+  handlingSteps: string[]
+  safetyNotes: string[]
+  relatedNodeIds: string[]
+  createdAt: number
+  updatedAt: number
+}
